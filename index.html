@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Free AI Credits Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a ledger. Summary strip, filter chips, then one row per app; rows become cards on phones. */
+:root{
+  --bg:#f6f7f2; --surface:#ffffff; --ink:#1d2320; --muted:#5d6862; --line:#dde2da;
+  --accent:#2f6b4f; --accent-soft:#e2efe7; --warn:#a2621a; --warn-soft:#f8ecdc; --bad:#9a3b3b; --bad-soft:#f6e3e1;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121614; --surface:#1a201d; --ink:#e6ebe7; --muted:#9aa69f; --line:#2b332f;
+  --accent:#7cc39d; --accent-soft:#1f3329; --warn:#e0a35c; --warn-soft:#352819; --bad:#e08a8a; --bad-soft:#3a2222; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1a201d; --ink:#e6ebe7; --muted:#9aa69f; --line:#2b332f;
+  --accent:#7cc39d; --accent-soft:#1f3329; --warn:#e0a35c; --warn-soft:#352819; --bad:#e08a8a; --bad-soft:#3a2222; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
+header{display:grid;gap:6px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:66ch;margin:0}
+.asof{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.strip{display:flex;flex-wrap:wrap;gap:10px 28px;border-block:1px solid var(--line);padding-block:14px}
+.stat{display:grid}
+.stat b{font-family:var(--display);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;background:var(--bg)}
+td.app a{color:var(--ink);font-weight:700;text-decoration:none}
+td.app a:hover{text-decoration:underline}
+.cat{display:block;font-size:12px;color:var(--muted)}
+.amt{font-family:var(--mono);font-size:13px}
+.pill{display:inline-block;font-size:12px;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.cad-daily{background:var(--accent-soft);color:var(--accent)}
+.cad-other{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.st-signed_in{background:var(--accent-soft);color:var(--accent)}
+.st-visited{background:var(--warn-soft);color:var(--warn)}
+.st-none{background:var(--bad-soft);color:var(--bad)}
+.src{font-size:12px;color:var(--muted)}
+.src.conflict,.src.unknown{color:var(--warn)}
+.stars{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.ours{color:var(--muted)}
+.note{font-size:13px;color:var(--muted);max-width:80ch}
+@media (max-width:720px){
+  table,thead,tbody,tr,td{display:block}thead{display:none}
+  table{border:none;background:none}
+  tr{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:6px 0}
+  td{border:none;padding:4px 14px}
+  td[data-l]::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+}
+</style></head><body>
+<div class="wrap">
+<header>
+  <div class="asof">Updated </div>
+  <h1>Free AI Credits Ledger</h1>
+  <p class="lede">AI apps that hand out free credits on a schedule, what each gives, and how good it is. Ratings marked “prior” are reputation only; “ours” fills in after we have used the credits on real work.</p>
+</header>
+<div class="strip" id="strip"></div>
+<div class="filters" role="group" aria-label="Filter apps" id="filters"></div>
+<div class="tbl"><table><thead><tr><th>App</th><th>Free amount</th><th>Resets</th><th>Buys</th><th>Rating</th><th>Good for</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Figure confidence: <b>official</b> = vendor pricing page; <b>aggregator</b> = third-party 2026 roundup; <b>conflict</b> = sources disagree; <b>unknown</b> = not checked yet. A daily check replaces these with what each app’s own credit meter shows.</p>
+</div>
+<script>
+let DATA={apps:[]};
+const ST = {signed_in:"Signed in",visited:"Visited, not signed in",none:"No account"};
+const F = [["all","All"],["daily","Resets daily"],["unverified","Figure unverified"]];
+let cur="all";
+const isDaily=a=>a.cadence.startsWith("daily");
+const pass=a=>cur==="all"||(cur==="daily"&&isDaily(a))||(cur==="unverified"&&(a.source==="conflict"||a.source==="unknown"));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function stars(n){return n?"★".repeat(n)+"☆".repeat(5-n):"—"}
+function render(){
+  const A=DATA.apps;
+  document.getElementById("strip").innerHTML=[
+    [A.length,"apps tracked"],[A.filter(isDaily).length,"reset daily"],
+    
+    [A.filter(a=>a.rating_ours).length,"rated by us"]].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  document.getElementById("filters").innerHTML=F.map(([k,l])=>`<button class="chip" id="f-${k}" aria-pressed="${k===cur}" data-k="${k}">${l}</button>`).join("");
+  document.getElementById("rows").innerHTML=A.filter(pass).map(a=>`<tr>
+    <td class="app" data-l="App"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.app)}</a><span class="cat">${esc(a.cat)}</span></td>
+    <td data-l="Free amount"><span class="amt">${esc(a.free)}</span><span class="src ${a.source}" style="display:block">${esc(a.source)}${a.limits?" · "+esc(a.limits):""}</span></td>
+    <td data-l="Resets"><span class="pill ${isDaily(a)?"cad-daily":"cad-other"}">${esc(a.cadence)}</span></td>
+    <td data-l="Buys">${esc(a.buys)}</td>
+    <td data-l="Rating"><span class="stars">${stars(a.rating_prior)} prior</span><br><span class="stars ours">${stars(a.rating_ours)} ours</span></td>
+    <td data-l="Good for">${esc(a.use_for)}</td></tr>`).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){cur=b.dataset.k;render()}});
+fetch('apps.json').then(r=>r.json()).then(j=>{DATA=j;document.querySelector('.asof').textContent='Updated '+j.as_of;render()});
+</script>
+
+</body></html>
